@@ -21,6 +21,11 @@ const burstLineOne = document.querySelector("[data-burst-line-one]");
 const burstLineTwo = document.querySelector("[data-burst-line-two]");
 const finaleTitle = document.querySelector("[data-finale-title]");
 const footerNote = document.querySelector("[data-footer-note]");
+const spiderPicker = document.querySelector(".spider-picker");
+const spiderOptions = document.querySelector(".spider-options");
+const spiderLoader = document.querySelector(".spider-loader");
+const spiderLoadingLabel = document.querySelector("[data-spider-loading-label]");
+const spiderLoadingProgress = document.querySelector("[data-spider-loading-progress]");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const renderer = new THREE.WebGLRenderer({
@@ -93,6 +98,20 @@ scene.add(rimLight);
 const redLight = new THREE.PointLight(0xff304b, 13, 14, 2);
 redLight.position.set(-5, -0.5, 2.5);
 scene.add(redLight);
+
+const cityLights = [
+  { color: 0x55bfff, intensity: 34, position: [-4.8, 3.2, 5.2] },
+  { color: 0xffb45a, intensity: 29, position: [4.5, 2.1, 4.6] },
+  { color: 0xff416c, intensity: 25, position: [-3.4, -2.3, 3.8] },
+  { color: 0x8f7dff, intensity: 23, position: [3.1, -1.8, 4.2] },
+  { color: 0xe7f4ff, intensity: 18, position: [0, 5.5, 1.5] },
+].map(({ color, intensity, position }) => {
+  const light = new THREE.PointLight(color, 0, 13, 1.65);
+  light.position.set(...position);
+  light.userData.cityIntensity = intensity;
+  scene.add(light);
+  return light;
+});
 
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(40, 40),
@@ -171,7 +190,7 @@ const palette = [
 
 const variants = {
   can: {
-    edition: "Podium variation 01 / 04",
+    edition: "Podium variation 01 / 03",
     accent: "#b9ff2f",
     intro: ["Seven cans.", "Zero restraint."],
     introAria: "Seven cans. Zero restraint.",
@@ -181,47 +200,55 @@ const variants = {
     action: "Drag to switch",
     footer: "“Soda Can” by Jeremy · CC-BY 3.0 · via Poly Pizza",
   },
-  spiderman: {
-    edition: "Podium variation 02 / 04 · Classic 2002",
-    accent: "#ff4052",
-    intro: ["With great power.", "Comes a great entrance."],
-    introAria: "With great power. Comes a great entrance.",
-    focus: "Your friendly<br /><em>neighbourhood</em><br />icon.",
-    burst: ["Born to", "defy gravity."],
-    finale: "One hero.<br />Every angle.",
-    action: "Drag the poses",
-    footer: "Original procedural fan art · built entirely with Three.js geometry",
-    suit: { red: 0xb80f22, blue: 0x102c64, eye: 0xdde9f5, web: 0x17191e },
+  cars: {
+    edition: "Podium variation 02 / 03 · CC0 Cars Bundle",
+    accent: "#ff7a21",
+    intro: ["Seven cars.", "No speed limit."],
+    introAria: "Seven cars. No speed limit.",
+    focus: "Low poly.<br /><em>High octane</em><br />energy.",
+    burst: ["Built to", "own the road."],
+    finale: "Seven rides.<br />One podium.",
+    action: "Drag to change car",
+    footer: "Cars Bundle by Quaternius · Public Domain CC0 · via Poly Pizza",
   },
-  amazing: {
-    edition: "Podium variation 03 / 04 · Amazing 2012",
-    accent: "#59a9ff",
-    intro: ["The amazing.", "No small print."],
-    introAria: "The amazing. No small print.",
-    focus: "Lean into<br /><em>the impossible</em><br />arc.",
-    burst: ["Made to", "move faster."],
-    finale: "Sharper eyes.<br />Longer shadows.",
-    action: "Drag the poses",
-    footer: "Original procedural fan art · built entirely with Three.js geometry",
-    suit: { red: 0x941326, blue: 0x13284d, eye: 0xc9e7ff, web: 0x242630 },
-  },
-  marvel: {
-    edition: "Podium variation 04 / 04 · Marvel 2018",
-    accent: "#f4f0df",
-    intro: ["Be greater.", "Own the skyline."],
-    introAria: "Be greater. Own the skyline.",
-    focus: "Advanced<br /><em>suit</em><br />energy.",
-    burst: ["Engineered to", "swing further."],
-    finale: "New city.<br />Same responsibility.",
-    action: "Drag the poses",
-    footer: "Original procedural fan art · built entirely with Three.js geometry",
-    suit: { red: 0xd11a2d, blue: 0x162d54, eye: 0xffffff, web: 0xc7ccd2 },
+  spidermans: {
+    edition: "Podium variation 03 / 03 · Ten Spider-Verse models",
+    accent: "#e62b3f",
+    intro: ["Ten heroes.", "One Spider-Verse."],
+    introAria: "Ten heroes. One Spider-Verse.",
+    focus: "Every suit.<br /><em>Every universe.</em><br />One stage.",
+    burst: ["Masks on.", "Limits off."],
+    finale: "Ten legends.<br />Infinite worlds.",
+    action: "Drag to change hero",
+    footer: "Creator-supplied Spider-Man GLB collection · displayed with Three.js",
   },
 };
 
-const CAROUSEL_ORIGIN = 3;
-const CAROUSEL_MIN = CAROUSEL_ORIGIN - (palette.length - 1);
-const CAROUSEL_MAX = CAROUSEL_ORIGIN;
+const carModels = [
+  { label: "Classic Car", file: "assets/cars/Car-unqqkULtRU.glb" },
+  { label: "City Car", file: "assets/cars/Car.glb" },
+  { label: "Police Car", file: "assets/cars/Police Car.glb" },
+  { label: "SUV", file: "assets/cars/SUV.glb" },
+  { label: "Sports Car 01", file: "assets/cars/Sports Car-1mkmFkAz5v.glb" },
+  { label: "Sports Car 02", file: "assets/cars/Sports Car.glb" },
+  { label: "Taxi", file: "assets/cars/Taxi.glb" },
+];
+
+const spiderModels = [
+  { label: "No Way Home", file: "assets/spidermans/spiderman_-_no_way_home.glb" },
+  { label: "Miles Morales", file: "assets/spidermans/spiderman_-_miles_morales.glb" },
+  { label: "Classic Spider-Man", file: "assets/spidermans/spiderman.glb" },
+  {
+    label: "Spider-Man 2099",
+    file: "assets/spidermans/spiderman_2099_spiderman_across_the_spider_verse.glb",
+    materialTheme: "spider-2099",
+  },
+  { label: "Spider-Man Variant", file: "assets/spidermans/spiderman (1).glb" },
+];
+
+let carouselOrigin = 3;
+let carouselMin = carouselOrigin - (palette.length - 1);
+let carouselMax = carouselOrigin;
 
 const textureLoader = new THREE.TextureLoader();
 
@@ -440,73 +467,218 @@ function buildCan(source, flavor, index) {
   return can;
 }
 
-function buildSpiderCharacter(theme, index) {
-  const hero = new THREE.Group();
-  hero.name = `spider-${index + 1}`;
-  const red = new THREE.MeshPhysicalMaterial({
-    color: theme.suit.red, roughness: 0.38, metalness: 0.08, clearcoat: 0.45,
-  });
-  const blue = new THREE.MeshPhysicalMaterial({
-    color: theme.suit.blue, roughness: 0.46, metalness: 0.12, clearcoat: 0.28,
-  });
-  const dark = new THREE.MeshStandardMaterial({
-    color: theme.suit.web, roughness: 0.5, metalness: 0.18,
-  });
-  const white = new THREE.MeshPhysicalMaterial({
-    color: theme.suit.eye, emissive: theme.suit.eye, emissiveIntensity: 0.13,
-    roughness: 0.16, metalness: 0.05, clearcoat: 1,
-  });
-  const add = (geometry, material, position, scale = [1, 1, 1], rotation = [0, 0, 0]) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    mesh.scale.set(...scale);
-    mesh.rotation.set(...rotation);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    hero.add(mesh);
-    return mesh;
-  };
-
-  add(new THREE.CapsuleGeometry(0.44, 0.72, 10, 24), red, [0, 0.45, 0], [1, 1, 0.72]);
-  add(new THREE.SphereGeometry(0.34, 32, 24), red, [0, 1.38, 0], [0.84, 1.08, 0.82]);
-  add(new THREE.SphereGeometry(0.13, 20, 14), white, [-0.16, 1.43, 0.267], [0.48, 1, 0.16], [0, 0, -0.18]);
-  add(new THREE.SphereGeometry(0.13, 20, 14), white, [0.16, 1.43, 0.267], [0.48, 1, 0.16], [0, 0, 0.18]);
-
-  const pose = (index - 3) * 0.055;
-  const armAngle = 0.3 + Math.abs(index - 3) * 0.08;
-  add(new THREE.CapsuleGeometry(0.105, 0.74, 8, 14), red, [-0.53, 0.55, 0], [1, 1, 1], [0, 0, armAngle + pose]);
-  add(new THREE.CapsuleGeometry(0.105, 0.74, 8, 14), red, [0.53, 0.55, 0], [1, 1, 1], [0, 0, -armAngle + pose]);
-  add(new THREE.SphereGeometry(0.125, 18, 12), red, [-0.72, 0.13, 0], [1, 1.25, 1]);
-  add(new THREE.SphereGeometry(0.125, 18, 12), red, [0.72, 0.13, 0], [1, 1.25, 1]);
-  add(new THREE.CapsuleGeometry(0.145, 0.88, 8, 16), blue, [-0.22, -0.72, 0], [1, 1, 1], [0, 0, 0.04 + pose]);
-  add(new THREE.CapsuleGeometry(0.145, 0.88, 8, 16), blue, [0.22, -0.72, 0], [1, 1, 1], [0, 0, -0.04 + pose]);
-  add(new THREE.CapsuleGeometry(0.155, 0.24, 8, 16), red, [-0.265, -1.35, 0.055], [1, 1, 1], [Math.PI / 2, 0, 0]);
-  add(new THREE.CapsuleGeometry(0.155, 0.24, 8, 16), red, [0.265, -1.35, 0.055], [1, 1, 1], [Math.PI / 2, 0, 0]);
-
-  add(new THREE.SphereGeometry(0.12, 18, 12), dark, [0, 0.48, 0.315], [0.7, 0.95, 0.18]);
-  for (let leg = -1; leg <= 1; leg += 2) {
-    add(new THREE.CapsuleGeometry(0.018, 0.22, 4, 8), dark, [leg * 0.115, 0.42, 0.335], [1, 1, 1], [0, 0, leg * 0.58]);
-    add(new THREE.CapsuleGeometry(0.018, 0.22, 4, 8), dark, [leg * 0.14, 0.55, 0.335], [1, 1, 1], [0, 0, leg * 0.95]);
-  }
-
-  if (theme === variants.marvel) {
-    add(new THREE.SphereGeometry(0.15, 18, 12), white, [0, 0.47, 0.322], [0.68, 1.15, 0.13]);
-  }
-  if (theme === variants.amazing) {
-    hero.scale.set(0.92, 1.08, 0.92);
-  }
-
-  hero.userData.index = index;
-  hero.userData.flavor = { label: `Pose ${String(index + 1).padStart(2, "0")}` };
-  hero.userData.frontRotation = 0;
-  hero.userData.ingredientsRotation = Math.PI * 0.18;
-  hero.userData.ingredientsLocalPoint = new THREE.Vector3(0, 0.5, 0.35);
-  hero.traverse((child) => {
+function buildCar(source, item, index) {
+  const car = new THREE.Group();
+  car.name = `car-${index + 1}`;
+  const model = clone(source);
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const scale = 3.25 / Math.max(size.x, size.z);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  model.rotation.y = Math.PI * 0.17;
+  model.traverse((child) => {
     if (!child.isMesh) return;
     child.material = child.material.clone();
+    child.castShadow = true;
+    child.receiveShadow = true;
   });
-  return hero;
+  car.add(model);
+  car.userData.index = index;
+  car.userData.flavor = { label: item.label };
+  car.userData.frontRotation = 0;
+  car.userData.ingredientsRotation = Math.PI * 0.5;
+  car.userData.ingredientsLocalPoint = new THREE.Vector3(0, 0.2, 0.4);
+  return car;
 }
+
+function buildSpiderSlot(item, index) {
+  const slot = new THREE.Group();
+  slot.name = `spider-slot-${index + 1}`;
+
+  const hologramMaterial = new THREE.MeshBasicMaterial({
+    color: 0xe62b3f,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.22,
+  });
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.48, 18, 14),
+    hologramMaterial,
+  );
+  head.position.y = 0.78;
+  head.scale.set(0.82, 1.05, 0.8);
+  const shoulders = new THREE.Mesh(
+    new THREE.SphereGeometry(0.92, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+    hologramMaterial.clone(),
+  );
+  shoulders.position.y = -0.25;
+  shoulders.scale.set(1.25, 0.8, 0.62);
+  slot.add(head, shoulders);
+
+  slot.userData.index = index;
+  slot.userData.flavor = { label: item.label };
+  slot.userData.frontRotation = 0;
+  slot.userData.ingredientsRotation = Math.PI * 0.16;
+  slot.userData.ingredientsLocalPoint = new THREE.Vector3(0, 0.6, 0.35);
+  slot.userData.placeholder = [head, shoulders];
+  slot.userData.loadedModel = null;
+  slot.userData.mixer = null;
+  slot.userData.loading = false;
+  return slot;
+}
+
+function disposeObject(object) {
+  object.traverse((child) => {
+    if (!child.isMesh) return;
+    child.geometry?.dispose();
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    materials.forEach((material) => {
+      Object.values(material || {}).forEach((value) => {
+        if (value?.isTexture) value.dispose();
+      });
+      material?.dispose();
+    });
+  });
+}
+
+function unloadSpiderModel() {
+  const slot = cans[0];
+  if (!slot?.userData.loadedModel) return;
+  slot.userData.mixer?.stopAllAction();
+  slot.remove(slot.userData.loadedModel);
+  disposeObject(slot.userData.loadedModel);
+  slot.userData.loadedModel = null;
+  slot.userData.mixer = null;
+  slot.userData.placeholder.forEach((part) => {
+    part.visible = true;
+  });
+}
+
+async function loadSpiderModel(index) {
+  if (activeVariant !== "spidermans") return;
+  const slot = cans[0];
+  const item = spiderModels[index];
+  if (!slot || !item || slot.userData.loading) return;
+
+  const requestId = ++spiderRequestId;
+  unloadSpiderModel();
+  slot.userData.loading = true;
+  slot.userData.flavor = { label: item.label };
+  spiderLoader.classList.add("is-loading", "is-indeterminate");
+  spiderLoader.classList.remove("is-error");
+  spiderLoader.setAttribute("aria-hidden", "false");
+  spiderLoadingLabel.textContent = `Loading · ${item.label}`;
+  spiderLoadingProgress.textContent = "Preparing";
+  root.style.setProperty("--spider-load-progress", "0%");
+  spiderOptions.querySelectorAll("button").forEach((button) => {
+    button.disabled = true;
+    button.classList.toggle("is-active", Number(button.dataset.spiderIndex) === index);
+  });
+  try {
+    const result = await new Promise((resolve, reject) => {
+      loader.load(
+        assetPath(item.file),
+        resolve,
+        (event) => {
+          if (requestId !== spiderRequestId) return;
+          if (event.total > 0) {
+            const progress = Math.min(100, Math.round((event.loaded / event.total) * 100));
+            spiderLoader.classList.remove("is-indeterminate");
+            spiderLoadingProgress.textContent = `${progress}%`;
+            root.style.setProperty("--spider-load-progress", `${progress}%`);
+          }
+        },
+        reject,
+      );
+    });
+    if (requestId !== spiderRequestId || activeVariant !== "spidermans") {
+      disposeObject(result.scene);
+      return;
+    }
+
+    const model = result.scene;
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    // Spider-Man is presented as a close, portrait-like hero instead of
+    // sharing the smaller product scale used by cans.
+    const scale = 5.15 / Math.max(size.y, 0.001);
+    model.scale.setScalar(scale);
+    model.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+    model.traverse((child) => {
+      if (!child.isMesh) return;
+      child.material = child.material.clone();
+      if (item.materialTheme === "spider-2099") {
+        if (child.name === "Object_7") {
+          child.material.color.set(0x071a3d);
+          child.material.roughness = 0.48;
+          child.material.metalness = 0.08;
+        } else if (child.name === "Object_8") {
+          child.material.color.set(0xd7193f);
+          child.material.roughness = 0.42;
+        } else {
+          child.material.color.set(0xe9f7ff);
+          child.material.emissive?.set(0x294d68);
+          child.material.emissiveIntensity = 0.32;
+        }
+      }
+      child.castShadow = true;
+      child.receiveShadow = true;
+    });
+    slot.add(model);
+    slot.userData.loadedModel = model;
+    slot.userData.placeholder.forEach((part) => {
+      part.visible = false;
+    });
+
+    if (result.animations.length) {
+      const mixer = new THREE.AnimationMixer(model);
+      mixer.clipAction(result.animations[0]).play();
+      slot.userData.mixer = mixer;
+    }
+    activeSpiderIndex = index;
+    carouselCurrentLabel.textContent = item.label;
+    spiderLoadingProgress.textContent = "Ready";
+    root.style.setProperty("--spider-load-progress", "100%");
+    window.setTimeout(() => {
+      if (requestId !== spiderRequestId) return;
+      spiderLoader.classList.remove("is-loading", "is-indeterminate");
+      spiderLoader.setAttribute("aria-hidden", "true");
+    }, 260);
+  } catch (error) {
+    console.error(`Could not load ${item.label}.`, error);
+    spiderLoader.classList.remove("is-loading", "is-indeterminate");
+    spiderLoader.classList.add("is-error");
+    spiderLoadingLabel.textContent = `Could not load · ${item.label}`;
+    spiderLoadingProgress.textContent = "Retry";
+  } finally {
+    slot.userData.loading = false;
+    spiderOptions.querySelectorAll("button").forEach((button) => {
+      button.disabled = false;
+      button.classList.toggle(
+        "is-active",
+        Number(button.dataset.spiderIndex) === activeSpiderIndex,
+      );
+    });
+  }
+}
+
+spiderOptions.innerHTML = spiderModels
+  .map(
+    (item, index) =>
+      `<button class="spider-option${index === 0 ? " is-active" : ""}" type="button" role="listitem" data-spider-index="${index}">${String(index + 1).padStart(2, "0")} · ${item.label}</button>`,
+  )
+  .join("");
+
+spiderOptions.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-spider-index]");
+  if (!button || button.disabled || activeVariant !== "spidermans") return;
+  const index = Number(button.dataset.spiderIndex);
+  if (index === activeSpiderIndex && cans[0]?.userData.loadedModel) return;
+  loadSpiderModel(index);
+});
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -551,19 +723,30 @@ let scrollCurrent = 0;
 let previousScroll = 0;
 let velocity = 0;
 let clock = new THREE.Clock();
+let previousTime = 0;
 let carouselTarget = 0;
 let carouselCurrent = 0;
-let selectedIndex = CAROUSEL_ORIGIN;
+let selectedIndex = carouselOrigin;
 let isDraggingCarousel = false;
 let dragStartX = 0;
 let dragStartY = 0;
 let dragStartOffset = 0;
 let carouselSnapTimer;
+let activeSpiderIndex = 0;
+let spiderRequestId = 0;
 let canSource;
+let carSources = [];
 let activeVariant = "can";
 
 function clearPodium() {
   cans.forEach((item) => {
+    if (item.userData.loadedModel) {
+      item.userData.mixer?.stopAllAction();
+      item.remove(item.userData.loadedModel);
+      disposeObject(item.userData.loadedModel);
+      item.userData.loadedModel = null;
+      item.userData.mixer = null;
+    }
     world.remove(item);
     item.traverse((child) => {
       if (!child.isMesh) return;
@@ -578,17 +761,32 @@ function clearPodium() {
 }
 
 function applyVariant(name, { resetScroll = true } = {}) {
-  if (!variants[name] || !canSource) return;
+  if (!variants[name] || !canSource || (name === "cars" && !carSources.length)) return;
+  spiderRequestId += 1;
   activeVariant = name;
   const theme = variants[name];
+  const isSpiderVariant = name === "spidermans";
+  body.classList.toggle("is-spider-variant", isSpiderVariant);
+  spiderPicker.setAttribute("aria-hidden", String(!isSpiderVariant));
+  if (!isSpiderVariant) {
+    spiderLoader.classList.remove("is-loading", "is-indeterminate", "is-error");
+    spiderLoader.setAttribute("aria-hidden", "true");
+  }
   clearPodium();
-  cans = name === "can"
-    ? palette.map((flavor, index) => buildCan(canSource, flavor, index))
-    : Array.from({ length: 7 }, (_, index) => buildSpiderCharacter(theme, index));
+  if (name === "can") {
+    cans = palette.map((flavor, index) => buildCan(canSource, flavor, index));
+  } else if (name === "cars") {
+    cans = carSources.map((source, index) => buildCar(source, carModels[index], index));
+  } else {
+    cans = [buildSpiderSlot(spiderModels[activeSpiderIndex], 0)];
+  }
   cans.forEach((item) => world.add(item));
+  carouselOrigin = Math.floor((cans.length - 1) * 0.5);
+  carouselMin = carouselOrigin - (cans.length - 1);
+  carouselMax = carouselOrigin;
   carouselTarget = 0;
   carouselCurrent = 0;
-  selectedIndex = CAROUSEL_ORIGIN;
+  selectedIndex = carouselOrigin;
   carouselCurrentLabel.textContent = cans[selectedIndex].userData.flavor.label;
 
   root.style.setProperty("--acid", theme.accent);
@@ -607,23 +805,25 @@ function applyVariant(name, { resetScroll = true } = {}) {
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   });
+  if (isSpiderVariant) loadSpiderModel(activeSpiderIndex);
   if (resetScroll) window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
 }
 
-loader.load(
-  assetPath("assets/soda-can.glb"),
-  ({ scene: source }) => {
-    canSource = source;
+Promise.all([
+  loader.loadAsync(assetPath("assets/soda-can.glb")),
+  ...carModels.map((item) => loader.loadAsync(assetPath(item.file))),
+])
+  .then(([canResult, ...carResults]) => {
+    canSource = canResult.scene;
+    carSources = carResults.map((result) => result.scene);
     const requestedVariant = new URLSearchParams(location.search).get("variant");
     applyVariant(variants[requestedVariant] ? requestedVariant : "can", { resetScroll: false });
     requestAnimationFrame(() => boot.classList.add("is-ready"));
-  },
-  undefined,
-  (error) => {
-    console.error("Could not load the soda-can model.", error);
+  })
+  .catch((error) => {
+    console.error("Could not load the podium models.", error);
     boot.querySelector(".boot__mark").textContent = "MODEL ERROR";
-  },
-);
+  });
 
 variantButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -644,7 +844,7 @@ function setCanPose(can, index, progress, time) {
   const returnScale = easeOut(smoothstep(0.68, 0.8, progress));
   const returnIn = easeOut(smoothstep(0.76, 0.94, progress));
   const ingredientsFocus = ingredientsIn * (1 - returnIn);
-  const centered = index - CAROUSEL_ORIGIN + carouselCurrent;
+  const centered = index - carouselOrigin + carouselCurrent;
   const rememberedCentered = index - selectedIndex;
   const isHero = index === selectedIndex;
 
@@ -652,7 +852,10 @@ function setCanPose(can, index, progress, time) {
   // On portrait screens the lineup is a horizontally browsable rail. Keeping
   // near-full can-width spacing prevents the seven models from being squeezed
   // into (and intersecting inside) the narrow viewport.
-  const spread = compact ? 2.62 : 2.78;
+  const isCars = activeVariant === "cars";
+  const spread = isCars
+    ? compact ? 3.25 : 3.7
+    : compact ? 2.62 : 2.78;
   const introX = centered * spread;
   const introY = -0.45 + Math.cos(centered * 0.8) * 0.38;
   const introZ = -Math.abs(centered) * 0.2;
@@ -666,13 +869,19 @@ function setCanPose(can, index, progress, time) {
     (camera.position.z - focusDepth) *
     Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   const heightFittedScale = (visibleHeightAtFocus * 0.68) / CAN_HEIGHT;
-  const focusScale = Math.min(compact ? 1.12 : 1.38, heightFittedScale);
+  const focusScale = isCars
+    ? compact ? 1.34 : 1.72
+    : Math.min(compact ? 1.12 : 1.38, heightFittedScale);
   const outerDirection = rememberedCentered < 0 ? -1 : 1;
   const outerX = introX + outerDirection * (compact ? 8 : 12) * focusIn;
   const outerY = introY + Math.abs(centered) * 0.35 * focusIn;
 
-  const finalScale = compact ? 0.54 : 0.82;
-  const finalSpread = compact ? 2.05 : 2.55;
+  const finalScale = isCars
+    ? compact ? 0.52 : 0.72
+    : compact ? 0.54 : 0.82;
+  const finalSpread = isCars
+    ? compact ? 2.6 : 3.35
+    : compact ? 2.05 : 2.55;
   const finalX = rememberedCentered * finalSpread;
   const finalY =
     -0.72 + Math.abs(rememberedCentered) * (compact ? 0.14 : 0.1);
@@ -759,14 +968,14 @@ function updateDOM(progress) {
   root.style.setProperty("--scene-b", b);
   root.style.setProperty("--progress", progress);
 
-  const carouselIsActive = progress < 0.205;
+  const carouselIsActive = progress < 0.205 && activeVariant !== "spidermans";
   body.classList.toggle("is-carousel-active", carouselIsActive);
   carouselControls.setAttribute("aria-hidden", String(!carouselIsActive));
   carouselButtons.forEach((button) => {
     const direction = Number(button.dataset.carouselDirection);
     const atBoundary =
       (direction > 0 && selectedIndex === 0) ||
-      (direction < 0 && selectedIndex === palette.length - 1);
+      (direction < 0 && selectedIndex === cans.length - 1);
     button.disabled = !carouselIsActive || atBoundary;
     button.tabIndex = carouselIsActive && !atBoundary ? 0 : -1;
   });
@@ -795,17 +1004,17 @@ function resize() {
 function updateCarousel(direction) {
   carouselTarget = clamp(
     Math.round(carouselTarget) + direction,
-    CAROUSEL_MIN,
-    CAROUSEL_MAX,
+    carouselMin,
+    carouselMax,
   );
   syncSelectedCan();
 }
 
 function syncSelectedCan() {
   const nextIndex = clamp(
-    CAROUSEL_ORIGIN - Math.round(carouselTarget),
+    carouselOrigin - Math.round(carouselTarget),
     0,
-    palette.length - 1,
+    cans.length - 1,
   );
   if (nextIndex === selectedIndex) return;
   selectedIndex = nextIndex;
@@ -818,8 +1027,8 @@ function syncSelectedCan() {
 function snapCarousel() {
   carouselTarget = clamp(
     Math.round(carouselTarget),
-    CAROUSEL_MIN,
-    CAROUSEL_MAX,
+    carouselMin,
+    carouselMax,
   );
   syncSelectedCan();
 }
@@ -838,6 +1047,7 @@ carouselButtons.forEach((button) => {
 addEventListener("pointerdown", (event) => {
   if (
     scrollCurrent >= 0.205 ||
+    activeVariant === "spidermans" ||
     event.button !== 0 ||
     event.target.closest("a, button, input, textarea, select")
   ) {
@@ -865,8 +1075,8 @@ addEventListener("pointermove", (event) => {
   }
   carouselTarget = clamp(
     dragStartOffset + (deltaX / innerWidth) * 4.2,
-    CAROUSEL_MIN,
-    CAROUSEL_MAX,
+    carouselMin,
+    carouselMax,
   );
   syncSelectedCan();
 });
@@ -887,15 +1097,15 @@ addEventListener("pointercancel", endCarouselDrag);
 addEventListener(
   "wheel",
   (event) => {
-    if (scrollCurrent >= 0.205) return;
+    if (scrollCurrent >= 0.205 || activeVariant === "spidermans") return;
     const lateralDelta = event.shiftKey ? event.deltaY : event.deltaX;
     if (Math.abs(lateralDelta) < Math.abs(event.deltaY) * 0.65) return;
 
     event.preventDefault();
     carouselTarget = clamp(
       carouselTarget - lateralDelta * 0.0028,
-      CAROUSEL_MIN,
-      CAROUSEL_MAX,
+      carouselMin,
+      carouselMax,
     );
     syncSelectedCan();
     scheduleCarouselSnap();
@@ -906,6 +1116,7 @@ addEventListener(
 addEventListener("keydown", (event) => {
   if (
     scrollCurrent >= 0.205 ||
+    activeVariant === "spidermans" ||
     event.target.matches("input, textarea, select")
   ) {
     return;
@@ -926,6 +1137,8 @@ updateScroll();
 
 function render() {
   const time = clock.getElapsedTime();
+  const frameDelta = Math.min(0.05, Math.max(0, time - previousTime));
+  previousTime = time;
   const smoothing = reducedMotion ? 1 : 0.075;
   scrollCurrent = lerp(scrollCurrent, scrollTarget, smoothing);
   velocity = lerp(velocity, (scrollCurrent - previousScroll) * 10000, 0.12);
@@ -939,6 +1152,27 @@ function render() {
 
   updateDOM(scrollCurrent);
   cans.forEach((can, index) => setCanPose(can, index, scrollCurrent, time));
+  if (activeVariant === "spidermans") {
+    cans[selectedIndex]?.userData.mixer?.update(frameDelta);
+  }
+
+  const isSpiderScene = activeVariant === "spidermans";
+  const lightingEase = reducedMotion ? 1 : 0.08;
+  renderer.toneMappingExposure = lerp(
+    renderer.toneMappingExposure,
+    isSpiderScene ? 1.34 : 1.08,
+    lightingEase,
+  );
+  ambient.intensity = lerp(ambient.intensity, isSpiderScene ? 1.05 : 0.42, lightingEase);
+  keyLight.intensity = lerp(keyLight.intensity, isSpiderScene ? 1.55 : 0.75, lightingEase);
+  cityLights.forEach((light, index) => {
+    const pulse = 0.94 + Math.sin(time * 0.45 + index * 1.7) * 0.06;
+    light.intensity = lerp(
+      light.intensity,
+      isSpiderScene ? light.userData.cityIntensity * pulse : 0,
+      lightingEase,
+    );
+  });
 
   world.rotation.y = Math.sin(time * 0.28) * 0.015;
   camera.position.x = Math.sin(time * 0.22) * 0.04 + velocity * 0.0002;
@@ -1027,9 +1261,6 @@ function render() {
     ingredientsPresence,
   );
 
-  rimLight.intensity = lerp(13, 24, smoothstep(0.18, 0.48, scrollCurrent));
-  redLight.intensity = lerp(12, 6, smoothstep(0.35, 0.7, scrollCurrent));
-
   // The hero can grows around its center. Lower the shadow receiver with it so
   // the plane never slices through the enlarged model's bottom rim.
   const focusPresence =
@@ -1038,11 +1269,15 @@ function render() {
   const finalePresence = smoothstep(0.74, 0.9, scrollCurrent);
   const restingFloorY = lerp(-2.16, -2.55, finalePresence);
   floor.position.y = lerp(restingFloorY, -2.92, focusPresence);
-  heroSpot.intensity = lerp(
-    lerp(255, 340, focusPresence),
-    195,
-    ingredientsPresence,
-  );
+  heroSpot.intensity = isSpiderScene
+    ? 0
+    : lerp(lerp(255, 340, focusPresence), 195, ingredientsPresence);
+  rimLight.intensity = isSpiderScene
+    ? lerp(rimLight.intensity, 28, lightingEase)
+    : lerp(13, 24, smoothstep(0.18, 0.48, scrollCurrent));
+  redLight.intensity = isSpiderScene
+    ? lerp(redLight.intensity, 22, lightingEase)
+    : lerp(12, 6, smoothstep(0.35, 0.7, scrollCurrent));
 
   renderer.render(scene, camera);
   requestAnimationFrame(render);
